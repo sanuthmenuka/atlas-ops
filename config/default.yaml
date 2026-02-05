@@ -1,0 +1,16 @@
+app_name: MCPilot
+mcp_mode: mock
+mcp_base_url: http://vendor-mcp.example.com
+db_url: sqlite:///./mcpilot.db
+default_environment: staging
+default_namespace: staging
+default_notes_path: docs/deploy-notes
+allow_prod: false
+prod_env_allowlist:
+  - production
+  - prod
+mcp_request_timeout_seconds: 20
+mcp_max_retries: 2
+mcp_retry_backoff_seconds: 0.5
+request_id_header: x-request-id
+log_level: INFO

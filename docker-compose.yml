@@ -1,0 +1,19 @@
+version: "3.9"
+
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      MCPILOT_MCP_MODE: ${MCPILOT_MCP_MODE:-mock}
+      MCPILOT_MCP_BASE_URL: ${MCPILOT_MCP_BASE_URL:-http://vendor-mcp:9100}
+      MCPILOT_DB_URL: sqlite:////data/mcpilot.db
+      MCPILOT_CONFIG: /app/config/default.yaml
+      ALLOW_PROD: ${ALLOW_PROD:-false}
+    volumes:
+      - ./config:/app/config:ro
+      - mcpilot_data:/data
+
+volumes:
+  mcpilot_data:

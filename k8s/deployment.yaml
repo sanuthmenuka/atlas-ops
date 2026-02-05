@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcpilot-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mcpilot-api
+  template:
+    metadata:
+      labels:
+        app: mcpilot-api
+    spec:
+      containers:
+        - name: api
+          image: registry.example.com/platform/mcpilot:latest
+          ports:
+            - containerPort: 8000
+          env:
+            - name: MCPILOT_MCP_MODE
+              value: "vendor"
+            - name: MCPILOT_MCP_BASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: mcpilot-secrets
+                  key: mcp_base_url
+            - name: MCPILOT_DB_URL
+              value: "sqlite:////data/mcpilot.db"
+            - name: MCPILOT_CONFIG
+              value: "/app/config/default.yaml"
+            - name: ALLOW_PROD
+              value: "false"
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          emptyDir: {}

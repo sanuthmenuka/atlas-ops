@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcpilot-api
+spec:
+  selector:
+    app: mcpilot-api
+  ports:
+    - port: 80
+      targetPort: 8000
+      protocol: TCP
+      name: http
