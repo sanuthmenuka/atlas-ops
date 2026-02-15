@@ -1,0 +1,37 @@
+@startuml
+skinparam componentStyle rectangle
+
+actor "DevOps Engineer" as User
+
+package "MCPilot" {
+  [FastAPI API] as API
+  [CLI] as CLI
+  [Orchestrator/Planner] as Planner
+  [Policy & Safety] as Policy
+  [Notes Generator] as Notes
+  [MCP Tool Layer] as ToolLayer
+  database "SQLite" as DB
+}
+
+package "Vendor MCP Tools" {
+  [gitlab.*]
+  [oci.*]
+  [k8s.*]
+  [secrets.*]
+}
+
+User --> CLI : mcpilot run
+User --> API : POST /runs
+CLI --> API
+API --> Planner
+Planner --> Policy
+Planner --> ToolLayer
+Planner --> Notes
+Planner --> DB
+ToolLayer --> [gitlab.*]
+ToolLayer --> [oci.*]
+ToolLayer --> [k8s.*]
+ToolLayer --> [secrets.*]
+
+API --> DB : Runs/Events/Artifacts
+@enduml
