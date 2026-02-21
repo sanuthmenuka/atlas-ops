@@ -6,3 +6,4 @@ __pycache__/
 .mcpilot.db
 *.db
 *.log
+prompt.md
