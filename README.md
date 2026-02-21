@@ -1,164 +1,61 @@
-# MCPilot MVP
+<h1 align="center" style="font-size: 3.2rem; margin-bottom: 0.4rem;">MCPilot - Agentic CI/CD Assistant</h1>
 
-MCPilot is an agentic CI/CD assistant that deploys GitLab projects through MCP tools only. This MVP provides a FastAPI service, CLI, SQLite-backed run history, policy checks, deployment-note generation, and mocked MCP mode for local development and tests.
+<div align="center">
+  <img src="https://images.unsplash.com/photo-1667372393119-3d4c48d07fc9?auto=format&fit=crop&w=1400&q=80" alt="Cloud native deployment infrastructure" width="760" />
+</div>
 
-## Stack
+<h2 align="center">Overview</h2>
 
-- Python 3.11+
-- FastAPI
-- SQLModel + SQLite
-- Pydantic
-- Pytest
+MCPilot is a FastAPI-based agentic CI/CD service that deploys applications from GitLab using MCP tools.
+It inspects repos, plans deployments, builds and pushes OCI images, deploys to Kubernetes, verifies rollout, and writes deployment notes back to GitLab.
 
-## What this MVP includes
+<h2 align="center">Functionality</h2>
 
-- API endpoints:
-  - `POST /runs`
-  - `GET /runs/{id}`
-- CLI:
-  - `mcpilot run --project ... --ref ... --env staging`
-- MCP client abstraction:
-  - tool discovery
-  - capability mapping
-  - typed wrappers
-  - retries/timeouts
-- Orchestrator:
-  - repo inspection via GitLab MCP
-  - clarification gating (max 2 questions)
-  - plan creation and execution
-  - OCI build/push/digest
-  - Kubernetes deploy + rollout verify
-  - deployment notes generation and GitLab commit/MR write-back
-- State store in SQLite:
-  - runs
-  - events (with redacted payloads)
-  - artifacts
-- Mock MCP mode (in-process)
-- Unit + integration tests
-- Docker Compose local environment
-- Kustomize deployment manifests
-- Architecture diagram: `docs/architecture.puml`
+- Starts deployment runs via `POST /runs`
+- Tracks run status, events, and artifacts via `GET /runs/{id}`
+- Uses MCP integrations for all external operations:
+  - `gitlab.*` for repo reads, commits, MRs, comments, releases
+  - `oci.*` for image build/push/digest
+  - `k8s.*` for helm/apply/rollout
+  - `secrets.*` for credentials and defaults
+- Applies policy/safety defaults:
+  - non-prod by default
+  - max two clarification questions when critical input is missing
+  - `ALLOW_PROD=true` required for production-like envs
+- Generates deployment notes at `docs/deploy-notes/<timestamp>-<env>.md`
 
-## Repository structure
-
-- `mcpilot/app.py`: FastAPI app and routes
-- `mcpilot/cli.py`: Typer CLI
-- `mcpilot/orchestrator/`: planner, policy, notes, run execution
-- `mcpilot/mcp/`: MCP client, tool wrappers, mock backend
-- `mcpilot/models.py`: SQLModel tables
-- `config/default.yaml`: YAML config defaults
-- `scripts/demo_e2e.sh`: end-to-end demo against mocked MCP
-- `k8s/`: Kustomize manifests
-- `tests/`: unit + integration tests
-
-## Setup
+<h2 align="center">Basic Installation</h2>
 
 ```bash
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-```
-
-Run API:
-
-```bash
 uvicorn mcpilot.app:app --reload
 ```
 
-Run CLI:
+API runs on `http://localhost:8000`.
+
+<h2 align="center">CLI Usage</h2>
 
 ```bash
 python -m mcpilot run --project platform/mcpilot --ref main --env staging
+python -m mcpilot status <run_id>
 ```
 
-## Config
-
-Configuration is loaded from `config/default.yaml` and environment variables.
-
-Key env vars:
-
-- `MCPILOT_MCP_MODE=mock|vendor`
-- `MCPILOT_MCP_BASE_URL=http://...` (used in `vendor` mode)
-- `MCPILOT_DB_URL=sqlite:///./mcpilot.db`
-- `MCPILOT_CONFIG=config/default.yaml`
-- `ALLOW_PROD=false|true`
-- `MCPILOT_PROD_ENV_ALLOWLIST=production,prod`
-
-## Clarification behavior
-
-If critical data is missing/ambiguous, run status becomes `NEEDS_INPUT` and the API returns up to 2 questions.
-
-Defaults applied when safe:
-
-- environment: `staging`
-- namespace: `staging`
-- image tag: short git SHA
-- deploy method: `helm` if chart exists, else `kubectl` path
-- notes path: `docs/deploy-notes/<timestamp>-<env>.md`
-- production deploy blocked unless `ALLOW_PROD=true`
-
-## MCP tool usage
-
-All external integrations are routed through MCP wrappers:
-
-- `gitlab.*`: repo inspect, commit/MR/comment/release/pipeline URL
-- `oci.*`: build, push, digest
-- `k8s.*`: helm/apply/rollout/contexts
-- `secrets.*`: registry + kube defaults
-
-Tool names are discovered and mapped at runtime to support vendor naming differences.
-
-## Docker Compose
-
-```bash
-docker compose up --build
-```
-
-Default compose mode runs with `MCPILOT_MCP_MODE=mock` unless overridden.
-
-## Kubernetes manifests
-
-```bash
-kubectl apply -k k8s/
-```
-
-## Demo flow
+<h2 align="center">Local Demo</h2>
 
 ```bash
 ./scripts/demo_e2e.sh
 ```
 
-Script behavior:
-
-1. Starts API in mock MCP mode
-2. Creates run via `POST /runs`
-3. Fetches run details via `GET /runs/{id}`
-
-## Testing
+<h2 align="center">Docker Compose</h2>
 
 ```bash
-pytest
+docker compose up --build
 ```
 
-Coverage focus:
+<h2 align="center">Testing</h2>
 
-- planning logic
-- clarification gating
-- notes generation
-- orchestrator integration with mocked MCP
-
-## Vendor MCP endpoint contract (assumed)
-
-- `GET /tools` -> `{ "tools": ["gitlab.read_repo_tree", ...] }` or objects with `name`
-- `POST /tools/{tool_name}` with JSON payload -> returns `{ "result": {...} }` or direct object
-
-## Security and least privilege guidance
-
-Use narrowly scoped credentials in MCP providers:
-
-- GitLab token: repo read/write for notes path, MR/comment/release as needed
-- Kubernetes creds: target namespace deploy/rollout read
-- Registry creds: push to configured repo only
-- Secrets MCP: read only required keys
-
-MCPilot redacts secret-like keys from persisted event payloads.
+```bash
+python3 -m pytest -q
+```
